@@ -69,7 +69,7 @@ body.modal-open {
   overflow-x: clip;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(82px + var(--safe-bottom));
+  padding-bottom: calc(145px + var(--safe-bottom));
 }
 
 body.admin-only .app-shell {
@@ -1613,4 +1613,84 @@ body.admin-only .status-dot {
 .toast.error {
   border-color: var(--crimson);
   background: #2b1717;
+}
+
+/* ==================== UNIVERSAL CONTACT FOOTER ==================== */
+.app-contact-footer {
+  margin-top: 32px;
+  padding: 18px 12px 14px;
+  text-align: center;
+  border-top: 1px solid rgba(230, 184, 46, 0.22);
+  background: linear-gradient(180deg, rgba(21, 26, 23, 0.3) 0%, rgba(15, 18, 16, 0.85) 100%);
+  border-radius: 14px;
+}
+
+#viewLoading.active ~ #appContactFooter,
+#viewBlocked.active ~ #appContactFooter {
+  display: none !important;
+}
+
+.app-contact-footer .contact-footer-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.app-contact-footer .contact-footer-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.app-contact-footer .contact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card-bg, #151a17);
+  border: 1px solid rgba(230, 184, 46, 0.32);
+  padding: 7px 12px;
+  border-radius: 20px;
+  color: var(--text, #f0f4f1);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.app-contact-footer .contact-pill:hover,
+.app-contact-footer .contact-pill:active {
+  border-color: var(--gold, #e6b82e);
+  background: rgba(230, 184, 46, 0.14);
+  transform: translateY(-1px);
+  color: #fff;
+}
+
+.app-contact-footer .contact-pill.phone {
+  color: var(--gold, #e6b82e);
+}
+
+.contact-logo-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: cover;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.contact-logo-icon.tg {
+  border-radius: 50%;
+}
+
+.contact-logo-icon.ig {
+  border-radius: 4px;
 }

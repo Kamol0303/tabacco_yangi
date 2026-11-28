@@ -8,6 +8,7 @@ import sys
 from datetime import datetime
 
 from urllib.parse import urlencode
+import aiohttp
 from aiohttp import web
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
@@ -35,21 +36,38 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from config import (
-    ADMIN_IDS,
-    BACKUP_DIR,
-    BASE_DIR,
-    BOT_TOKEN,
-    DB_PATH,
-    DEFAULT_PRICE,
-    LOG_PATH,
-    MAX_QTY,
-    WEBAPP_HOST,
-    WEBAPP_PORT,
-    WEBAPP_URL,
-)
-from db import Database, now_str
-from webapp_server import create_launch_token, create_webapp
+try:
+    from .config import (
+        ADMIN_IDS,
+        BACKUP_DIR,
+        BASE_DIR,
+        BOT_TOKEN,
+        DB_PATH,
+        DEFAULT_PRICE,
+        LOG_PATH,
+        MAX_QTY,
+        WEBAPP_HOST,
+        WEBAPP_PORT,
+        WEBAPP_URL,
+    )
+    from .db import Database, now_str
+    from .webapp_server import create_launch_token, create_webapp
+except ImportError:
+    from config import (
+        ADMIN_IDS,
+        BACKUP_DIR,
+        BASE_DIR,
+        BOT_TOKEN,
+        DB_PATH,
+        DEFAULT_PRICE,
+        LOG_PATH,
+        MAX_QTY,
+        WEBAPP_HOST,
+        WEBAPP_PORT,
+        WEBAPP_URL,
+    )
+    from db import Database, now_str
+    from webapp_server import create_launch_token, create_webapp
 
 LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
@@ -199,24 +217,50 @@ def webapp_url_for(uid: int | None = None, name: str = "", tab: str | None = Non
     return f"{WEBAPP_URL}{sep}{urlencode(params)}"
 
 
-def main_menu(admin: bool = False, uid: int | None = None, name: str = "") -> ReplyKeyboardMarkup | ReplyKeyboardRemove:
-    if has_https_webapp():
-        url = webapp_url_for(uid, name)
-        return ReplyKeyboardMarkup(
-            keyboard=[[KeyboardButton(text="🌐 Mini App (Do'kon)", web_app=WebAppInfo(url=url))]],
-            resize_keyboard=True,
-        )
-    return ReplyKeyboardRemove()
+CONTACT_PHONE = "+998995700913"
+CONTACT_TG_USER = "kamolbek222"
+CONTACT_IG_USER = "kamol.cyber"
+CONTACT_TEXT = (
+    "💻 <b>Web-sayt / Telegram bot buyurtmalari uchun:</b>\n"
+    "• Telefon: <a href=\"tel:+998995700913\">+998 99 570 09 13</a>\n"
+    "• Telegram: <a href=\"https://t.me/kamolbek222\">@kamolbek222</a>\n"
+    "• Instagram: <a href=\"https://www.instagram.com/kamol.cyber/\">@kamol.cyber</a>"
+)
 
 
-def admin_menu(uid: int | None = None, name: str = "") -> ReplyKeyboardMarkup | ReplyKeyboardRemove:
+def contact_inline_kb() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="✈️ Telegram (@kamolbek222)", url="https://t.me/kamolbek222"),
+                InlineKeyboardButton(
+                    text="📸 Instagram (@kamol.cyber)", url="https://www.instagram.com/kamol.cyber/"
+                ),
+            ],
+            [
+                InlineKeyboardButton(text="📞 Telefon: +998 99 570 09 13", callback_data="show_phone"),
+            ],
+        ]
+    )
+
+
+def main_menu(admin: bool = False, uid: int | None = None, name: str = "") -> ReplyKeyboardMarkup:
+    kb_rows = []
     if has_https_webapp():
         url = webapp_url_for(uid, name)
-        return ReplyKeyboardMarkup(
-            keyboard=[[KeyboardButton(text="🌐 Mini App (Admin panel)", web_app=WebAppInfo(url=url))]],
-            resize_keyboard=True,
-        )
-    return ReplyKeyboardRemove()
+        kb_rows.append([KeyboardButton(text="🌐 Mini App (Do'kon)", web_app=WebAppInfo(url=url))])
+    kb_rows.append([KeyboardButton(text="💻 Web-sayt / Bot buyurtma")])
+    return ReplyKeyboardMarkup(keyboard=kb_rows, resize_keyboard=True)
+
+
+def admin_menu(uid: int | None = None, name: str = "") -> ReplyKeyboardMarkup:
+    kb_rows = []
+    if has_https_webapp():
+        url = webapp_url_for(uid, name)
+        kb_rows.append([KeyboardButton(text="🌐 Mini App (Admin panel)", web_app=WebAppInfo(url=url))])
+    kb_rows.append([KeyboardButton(text="🏭 SuperAdmin Sayti (Chrome)")])
+    kb_rows.append([KeyboardButton(text="💻 Web-sayt / Bot buyurtma")])
+    return ReplyKeyboardMarkup(keyboard=kb_rows, resize_keyboard=True)
 
 
 def phone_kb() -> ReplyKeyboardMarkup:
@@ -425,16 +469,28 @@ async def cmd_start(m: Message, state: FSMContext):
     u = m.from_user
     db.touch_user(u.id, u.full_name)
     if is_admin(u.id):
+        site_url = f"{WEBAPP_URL}/site/" if WEBAPP_URL else "http://127.0.0.1:8080/site/"
         await m.answer(
-            f"🔧 <b>Admin panel</b>\nAssalomu alaykum, <b>{esc(u.full_name)}</b>! Buyurtmalar, mahsulotlar va mijozlarni boshqarish uchun quyidagi tugma orqali Admin panelni oching.",
+            f"🔧 <b>Admin panel</b>\nAssalomu alaykum, <b>{esc(u.full_name)}</b>! Buyurtmalar, mahsulotlar va mijozlarni boshqarish uchun quyidagi tugma orqali Admin panelni oching.\n\n"
+            f"🏭 <b>SuperAdmin ERP Sayti (Google Chrome orqali):</b>\n"
+            f"🔗 <a href='{site_url}'>{site_url}</a>\n\n{CONTACT_TEXT}",
             reply_markup=admin_menu(uid=u.id, name=u.full_name),
+            disable_web_page_preview=True,
         )
         if has_https_webapp():
             await m.answer(
-                "📊 Mini App Admin panelini ochish:",
+                "📊 Mini App Admin paneli va Google Chrome orqali to'liq SuperAdmin saytini ochish:",
                 reply_markup=InlineKeyboardMarkup(
                     inline_keyboard=[
-                        [InlineKeyboardButton(text="🔧 Admin panelni ochish", web_app=WebAppInfo(url=webapp_url_for(u.id, u.full_name)))]
+                        [InlineKeyboardButton(text="🌐 SuperAdmin Saytini Ochish (Google Chrome) ↗", url=site_url)],
+                        [InlineKeyboardButton(text="📱 Mini App Admin panelni ochish", web_app=WebAppInfo(url=webapp_url_for(u.id, u.full_name)))],
+                        [
+                            InlineKeyboardButton(text="✈️ @kamolbek222", url="https://t.me/kamolbek222"),
+                            InlineKeyboardButton(text="📸 @kamol.cyber", url="https://www.instagram.com/kamol.cyber/"),
+                        ],
+                        [
+                            InlineKeyboardButton(text="📞 +998 99 570 09 13", callback_data="show_phone"),
+                        ],
                     ]
                 ),
             )
@@ -444,18 +500,53 @@ async def cmd_start(m: Message, state: FSMContext):
         greeting_name = row["name"] if row else u.full_name
         user_url = webapp_url_for(u.id, greeting_name)
         await m.answer(
-            f"Assalomu alaykum, <b>{esc(greeting_name)}</b>! 👋\n<b>ECO</b> do'koniga xush kelibsiz. Buyurtma berish uchun pastdagi tugma orqali do'konni oching.",
+            f"Assalomu alaykum, <b>{esc(greeting_name)}</b>! 👋\n<b>ECO</b> do'koniga xush kelibsiz. Buyurtma berish uchun pastdagi tugma orqali do'konni oching.\n\n{CONTACT_TEXT}",
             reply_markup=main_menu(False, uid=u.id, name=greeting_name),
+            disable_web_page_preview=True,
         )
         await m.answer(
             "🛍 <b>ECO Mini App</b> orqali mahsulotlarni tanlab buyurtma bering:",
             reply_markup=InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="🛍 Mini App do'konini ochish", web_app=WebAppInfo(url=user_url))]
+                    [InlineKeyboardButton(text="🛍 Mini App do'konini ochish", web_app=WebAppInfo(url=user_url))],
+                    [
+                        InlineKeyboardButton(text="✈️ Telegram (@kamolbek222)", url="https://t.me/kamolbek222"),
+                        InlineKeyboardButton(text="📸 Instagram (@kamol.cyber)", url="https://www.instagram.com/kamol.cyber/"),
+                    ],
+                    [
+                        InlineKeyboardButton(text="📞 Telefon: +998 99 570 09 13", callback_data="show_phone"),
+                    ],
                 ]
             ),
         )
         return
+
+
+@user.callback_query(F.data == "show_phone")
+@reg.callback_query(F.data == "show_phone")
+@admin.callback_query(F.data == "show_phone")
+async def cb_show_phone(cb: CallbackQuery):
+    await cb.answer("📞 Telefon: +998 99 570 09 13\nQo'ng'iroq qilish uchun xabardagi raqam ustiga bosing!", show_alert=True)
+
+
+@user.message(Command("murojaat"))
+@user.message(Command("help"))
+@user.message(Command("aloqa"))
+@user.message(F.text.in_(["💻 Web-sayt / Bot buyurtma", "📞 Murojaat uchun"]))
+@reg.message(Command("murojaat"))
+@reg.message(Command("help"))
+@reg.message(Command("aloqa"))
+@reg.message(F.text.in_(["💻 Web-sayt / Bot buyurtma", "📞 Murojaat uchun"]))
+@admin.message(Command("murojaat"))
+@admin.message(Command("help"))
+@admin.message(Command("aloqa"))
+@admin.message(F.text.in_(["💻 Web-sayt / Bot buyurtma", "📞 Murojaat uchun"]))
+async def cmd_contact_handler(m: Message):
+    await m.answer(
+        CONTACT_TEXT,
+        reply_markup=contact_inline_kb(),
+        disable_web_page_preview=True,
+    )
     if row["phone"]:
         await m.answer(
             f"Qaytganingiz bilan, <b>{esc(row['name'])}</b>! 👋",
@@ -572,17 +663,24 @@ async def send_order_status_notification(bot: Bot, uid: int, oid: int, code: str
     text = (
         f"{status_text.format(oid=oid)}\n\n"
         f"🧾 <b>Buyurtma tarkibi:</b>\n{item_lines}\n\n"
-        f"💰 <b>Jami summa:</b> {money(o['total'])} so'm"
+        f"💰 <b>Jami summa:</b> {money(o['total'])} so'm\n\n"
+        f"{CONTACT_TEXT}"
     )
-    kb = None
+    ikb_rows = []
     if has_https_webapp():
         u_row = db.get_user(uid)
         u_name = u_row["name"] if u_row else ""
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="🛍 Do'konda ko'rish", web_app=WebAppInfo(url=webapp_url_for(uid, u_name, tab="orders")))]
-            ]
+        ikb_rows.append(
+            [InlineKeyboardButton(text="🛍 Do'konda ko'rish", web_app=WebAppInfo(url=webapp_url_for(uid, u_name, tab="orders")))]
         )
+    ikb_rows.append([
+        InlineKeyboardButton(text="✈️ @kamolbek222", url="https://t.me/kamolbek222"),
+        InlineKeyboardButton(text="📸 @kamol.cyber", url="https://www.instagram.com/kamol.cyber/"),
+    ])
+    ikb_rows.append([
+        InlineKeyboardButton(text="📞 Telefon: +998 99 570 09 13", callback_data="show_phone"),
+    ])
+    kb = InlineKeyboardMarkup(inline_keyboard=ikb_rows)
     try:
         await bot.send_message(uid, text, reply_markup=kb)
     except Exception:
@@ -590,20 +688,30 @@ async def send_order_status_notification(bot: Bot, uid: int, oid: int, code: str
 
 
 @admin.message(Command("admin"))
+@admin.message(Command("site"))
+@admin.message(Command("superadmin"))
 @admin.message(F.text == BTN_ADMIN)
+@admin.message(F.text == "🏭 SuperAdmin Sayti (Chrome)")
 async def a_panel(m: Message):
     u = m.from_user
+    site_url = f"{WEBAPP_URL}/site/" if WEBAPP_URL else "http://127.0.0.1:8080/site/"
     await m.answer(
-        "🔧 <b>Admin panel</b>\nPastdagi tugma orqali Admin panelni oching.\n"
-        "Qidirish: <code>/qidirish ism yoki telefon yoki raqam</code>",
+        f"🏭 <b>SuperAdmin ERP Boshqaruv Sayti</b>\n\n"
+        f"Kompyuter yoki Google Chrome brauzerida to'liq ochish uchun havola:\n"
+        f"👉 <a href='{site_url}'>{site_url}</a>\n\n"
+        f"🔹 <i>Barcha 14 viloyat, dilerlar va tumanlar xaritasi</i>\n"
+        f"🔹 <i>Barcha buyurtmalar va ombor zaxirasi nazorati</i>\n"
+        f"🔹 <i>Dilerlarni qo'shish, tahrirlash va chiqarish</i>\n\n"
+        f"Qidirish: <code>/qidirish ism yoki telefon yoki raqam</code>",
         reply_markup=admin_menu(uid=u.id, name=u.full_name),
     )
     if has_https_webapp():
         await m.answer(
-            "📊 Mini App Admin panelini ochish:",
+            "📊 Kerakli boshqaruv turini tanlang:",
             reply_markup=InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="🔧 Admin panelni ochish", web_app=WebAppInfo(url=webapp_url_for(u.id, u.full_name)))]
+                    [InlineKeyboardButton(text="🌐 SuperAdmin Saytini Ochish (Google Chrome) ↗", url=site_url)],
+                    [InlineKeyboardButton(text="📱 Mini App Admin panelini ochish", web_app=WebAppInfo(url=webapp_url_for(u.id, u.full_name)))],
                 ]
             ),
         )
@@ -1040,9 +1148,11 @@ async def _drain_stream(stream: asyncio.StreamReader | None) -> None:
 
 async def start_tunnel_if_needed() -> tuple[asyncio.subprocess.Process | None, asyncio.Task | None, str]:
     global WEBAPP_URL
-    cf_bin = BASE_DIR / "cloudflared.exe"
-    if WEBAPP_URL and WEBAPP_URL.startswith("https://") and "trycloudflare.com" not in WEBAPP_URL:
+    if WEBAPP_URL and WEBAPP_URL.startswith("https://"):
+        log.info("Sozlangan WEBAPP_URL ishlatilmoqda: %s", WEBAPP_URL)
         return None, None, WEBAPP_URL
+
+    cf_bin = BASE_DIR / "cloudflared.exe"
     if sys.platform != "win32" or not cf_bin.exists():
         return None, None, WEBAPP_URL or ""
     log.info("Avtomatik Cloudflare HTTPS tunneli ishga tushirilmoqda...")
@@ -1100,7 +1210,12 @@ async def main() -> None:
     log.info("Mini App server ishga tushdi: http://%s:%s", WEBAPP_HOST, WEBAPP_PORT)
 
     try:
-        await bot.set_my_commands([BotCommand(command="start", description="Botni ishga tushirish")])
+        await bot.set_my_commands(
+            [
+                BotCommand(command="start", description="Botni ishga tushirish"),
+                BotCommand(command="murojaat", description="Murojaat va aloqa"),
+            ]
+        )
     except Exception:
         log.warning("Umumiy bot buyruqlari o'rnatilmadi")
 
@@ -1124,6 +1239,9 @@ async def main() -> None:
                 [
                     BotCommand(command="start", description="Admin panelni ochish"),
                     BotCommand(command="admin", description="Admin panel"),
+                    BotCommand(command="site", description="SuperAdmin ERP sayti (Chrome)"),
+                    BotCommand(command="superadmin", description="SuperAdmin ERP sayti"),
+                    BotCommand(command="murojaat", description="Murojaat va aloqa"),
                     BotCommand(command="narx", description="Narxni o'zgartirish"),
                     BotCommand(command="qidirish", description="Buyurtmani qidirish"),
                 ],

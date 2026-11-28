@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECO · Zavod Boshqaruvi va Hududiy Dilerlar Tizimi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%230b0e0c' stroke='%23e6b82e' stroke-width='2'/%3E%3Cpath d='M18 9c-3.5 4-5 7.5-5 11 0 3 2.2 5.5 5 5.5s5-2.5 5-5.5c0-3.5-1.5-7-5-11z' fill='%23e6b82e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="/site/static/styles.css?v=29" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-emblem">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="16.5" stroke="#e6b82e" stroke-width="1.5" stroke-opacity="0.6"/>
+            <path d="M18 9C14.5 13 13 16.5 13 20C13 23 15.2 25.5 18 25.5C20.8 25.5 23 23 23 20C23 16.5 21.5 13 18 9Z" stroke="#e6b82e" stroke-width="1.6" fill="#e6b82e" fill-opacity="0.2"/>
+            <path d="M18 14V25.5M18 19.5L21 17M18 21.5L15 19" stroke="#e6b82e" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-info">
+          <h2>ECO FACTORY</h2>
+          <span>ERP & DISTRIBUTION</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button type="button" class="nav-btn active" data-tab="overview">
+          <span class="icon">📊</span>
+          <span>Boshqaruv</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="warehouse">
+          <span class="icon">🏭</span>
+          <span>Markaziy Ombor</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="shipments">
+          <span class="icon">🚚</span>
+          <span>Jo'natmalar</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="dealers">
+          <span class="icon">🏛</span>
+          <span>14 Viloyat & Dilerlar</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="orders">
+          <span class="icon">📦</span>
+          <span>Buyurtmalar</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="finance">
+          <span class="icon">💰</span>
+          <span>Moliya & Kassa</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="products">
+          <span class="icon">🛠</span>
+          <span>Mahsulotlar</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="users">
+          <span class="icon">👥</span>
+          <span>Mijozlar Bazasi</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="audit">
+          <span class="icon">📜</span>
+          <span>Audit & Jurnal</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" target="_blank" class="mini-app-link" title="Telegram Mini App do'konini ochish">
+          <span>🛍 Mini App Do'kon</span>
+          <span class="arrow">↗</span>
+        </a>
+        <div class="sidebar-contact-card">
+          <span class="muted small">💻 Web-sayt / Bot buyurtmasi:</span>
+          <a href="tel:+998995700913" class="sidebar-phone">📞 +998 99 570 09 13</a>
+          <div class="sidebar-socials">
+            <a href="https://t.me/kamolbek222" target="_blank" rel="noopener noreferrer">
+              <img src="/images/telegram.jpg" alt="Telegram" class="contact-logo-icon tg" /> @kamolbek222
+            </a>
+            <a href="https://www.instagram.com/kamol.cyber/" target="_blank" rel="noopener noreferrer">
+              <img src="/images/instagram.jpg" alt="Instagram" class="contact-logo-icon ig" /> @kamol.cyber
+            </a>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="content-wrapper">
+      <!-- Top Navbar -->
+      <header class="top-nav">
+        <div class="nav-title-area">
+          <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Menyu">☰</button>
+          <h1 id="pageTitle">Boshqaruv Paneli</h1>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" id="btnQuickBackup" class="btn btn-secondary btn-sm" title="Baza zaxirasini olish">
+            💾 Zaxiralash
+          </button>
+          <button type="button" id="btnOpenNewShipment" class="btn btn-primary btn-sm">
+            🚚 Yangi Jo'natma
+          </button>
+          <button type="button" id="btnOpenAddStock" class="btn btn-gold btn-sm">
+            ➕ Omborga Kirim
+          </button>
+          <button type="button" id="btnRefreshAll" class="btn btn-icon" title="Yangilash">
+            ↻
+          </button>
+          <div class="user-profile">
+            <span class="status-indicator"></span>
+            <span class="user-role">SuperAdmin (Zavod)</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Body Container -->
+      <main class="main-body">
+
+        <!-- TAB 1: OVERVIEW / DASHBOARD -->
+        <section id="tabOverview" class="tab-pane active">
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">📅 Bugungi Savdo</span>
+                <span class="kpi-icon">📈</span>
+              </div>
+              <div class="kpi-value gold" id="kpiTodaySales">0 so'm</div>
+              <div class="kpi-sub">Barcha viloyatlar bo'yicha</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">🗓 Shu Oylik Savdo</span>
+                <span class="kpi-icon">💰</span>
+              </div>
+              <div class="kpi-value" id="kpiMonthSales">0 so'm</div>
+              <div class="kpi-sub" id="kpiTotalOrders">0 ta buyurtma</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">🏭 Markaziy Ombor Qoldig'i</span>
+                <span class="kpi-icon">📦</span>
+              </div>
+              <div class="kpi-value" id="kpiWarehouseStock">0 dona</div>
+              <div class="kpi-sub" id="kpiWarehouseCost">Tannarx qiymati: 0 so'm</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">⚠️ Dilerlar Qarzdorligi</span>
+                <span class="kpi-icon">📉</span>
+              </div>
+              <div class="kpi-value danger" id="kpiDealerDebt">0 so'm</div>
+              <div class="kpi-sub" id="kpiDealerStock">Dilerlar omborida: 0 dona</div>
+            </div>
+          </div>
+
+          <!-- Quick Charts / Summaries -->
+          <div class="grid-2col">
+            <!-- Region Status Table -->
+            <div class="panel">
+              <div class="panel-head">
+                <h3>🏛 14 Viloyat Bo'yicha Qisqa Holat</h3>
+                <button type="button" class="btn btn-link btn-sm" data-goto-tab="dealers">Barchasi →</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Viloyat</th>
+                      <th>Diler</th>
+                      <th>Savdo</th>
+                      <th>Qarzdorlik</th>
+                      <th>Ombor</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewDealersTable"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Recent Orders & Activity -->
+            <div class="panel">
+              <div class="panel-head">
+                <h3>📦 Oxirgi Tushgan Buyurtmalar</h3>
+                <button type="button" class="btn btn-link btn-sm" data-goto-tab="orders">Barchasi →</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>№</th>
+                      <th>Mijoz</th>
+                      <th>Viloyat</th>
+                      <th>Summa</th>
+                      <th>Holat</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewOrdersTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: CENTRAL WAREHOUSE -->
+        <section id="tabWarehouse" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Markaziy Zavod Ombori</h2>
+              <p class="muted">Ishlab chiqarish tovarlari qoldig'i, tannarx va ulgurji narxlar balansi</p>
+            </div>
+            <button type="button" class="btn btn-gold" id="btnWarehouseKirim">
+              ➕ Ishlab chiqarishdan kirim qilish
+            </button>
+          </div>
+
+          <div class="stock-cards-grid" id="warehouseStockCards"></div>
+
+          <div class="panel mt-4">
+            <div class="panel-head">
+              <h3>Ombor Harakatlari Jurnali (Kirim / Chiqim / Qaytuv)</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Mahsulot</th>
+                    <th>Operatsiya</th>
+                    <th>Miqdor</th>
+                    <th>Birlik narxi</th>
+                    <th>Jami qiymat</th>
+                    <th>Izoh</th>
+                    <th>Sana</th>
+                  </tr>
+                </thead>
+                <tbody id="warehouseMovementsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: SHIPMENTS -->
+        <section id="tabShipments" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Zavoddan Dilerlarga Tovar Taqsimoti & Jo'natmalar</h2>
+              <p class="muted">14 ta viloyatga tovar partiyalarini yuborish, qabul qilish va nazorat</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnCreateShipmentModal">
+              🚚 Yangi Jo'natma Shakllantirish
+            </button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <label>Viloyat bo'yicha:</label>
+              <select id="shipmentRegionFilter" class="form-control">
+                <option value="">Barcha viloyatlar</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Holat bo'yicha:</label>
+              <select id="shipmentStatusFilter" class="form-control">
+                <option value="">Barcha holatlar</option>
+                <option value="sent">Yo'lda (Yuborilgan)</option>
+                <option value="accepted">Qabul qilingan</option>
+                <option value="partial">Qisman qabul qilingan</option>
+                <option value="cancelled">Bekor qilingan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Partiya №</th>
+                    <th>Viloyat</th>
+                    <th>Diler</th>
+                    <th>Mahsulot</th>
+                    <th>Miqdor</th>
+                    <th>Ulgurji narx</th>
+                    <th>Jami summa</th>
+                    <th>Model</th>
+                    <th>Holat</th>
+                    <th>Sana</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="shipmentsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: DEALERS & REGIONS -->
+        <section id="tabDealers" class="tab-pane">
+          <!-- View 1: Level 1 - All 14 Regions & Map -->
+          <div id="viewAllRegions">
+            <div class="section-actions">
+              <div>
+                <h2>14 ta Hududiy Dilerlar va Xarita Nazorati</h2>
+                <p class="muted">Viloyat dilerlari, interaktiv xarita, savdo hajmi va tumanlar bo'yicha chuqur tahlil</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-gold" id="btnOpenAddDealer">
+                  ➕ Yangi Diler Tayinlash / Kiritish
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnRefreshDealers">
+                  🔄 Yangilash
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Map of 14 Regions -->
+            <div class="panel" style="margin-bottom:20px;padding:14px">
+              <div class="panel-head" style="margin-bottom:10px">
+                <h3 style="font-size:1rem;display:flex;align-items:center;gap:8px">
+                  🗺 O'zbekiston Bo'yicha Dilerlar va Buyurtmalar Xaritasi
+                </h3>
+                <span class="muted small">Viloyat piniga bosib, diler holati va uning tumanlariga kirishingiz mumkin</span>
+              </div>
+              <div id="dealersMap" class="dealers-map-container" style="height:350px;border-radius:8px"></div>
+            </div>
+
+            <!-- Filter Toolbar -->
+            <div class="filter-toolbar">
+              <div class="filter-group">
+                <input type="search" id="dealersSearchInput" class="form-control" placeholder="Viloyat yoki diler nomi..." />
+              </div>
+              <div class="filter-group">
+                <select id="dealersStatusFilter" class="form-control">
+                  <option value="">Barcha holatlar</option>
+                  <option value="active">🟢 Faol dilerlar</option>
+                  <option value="blocked">🔴 Bloklangan dilerlar</option>
+                  <option value="unassigned">🟡 Biriktirilmagan</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="dealers-grid" id="dealersCardsGrid"></div>
+          </div>
+
+          <!-- View 2: Level 2 - Region Districts Drill-Down -->
+          <div id="viewRegionDistricts" class="hidden">
+            <div class="breadcrumb-bar" style="display:flex;align-items:center;gap:12px;margin-bottom:16px;background:var(--card-bg);padding:12px 16px;border-radius:8px;border:1px solid var(--border)">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnBackToRegions">
+                ⬅️ Barcha Viloyatlar
+              </button>
+              <span class="muted">/</span>
+              <strong id="drillRegionTitle" class="gold" style="font-size:1.1rem">Viloyat</strong>
+            </div>
+
+            <!-- Region Dealer Summary Card -->
+            <div class="panel" style="margin-bottom:20px" id="regionDealerSummaryCard"></div>
+
+            <div class="section-actions" style="margin-top:16px;margin-bottom:12px">
+              <div>
+                <h3 id="districtsHeaderTitle">Tumanlar va Shaharlar Bo'yicha Buyurtmalar</h3>
+                <p class="muted small">Har bir tumandan kim, qachon va qancha zakaz berganini ko'rish uchun tanlang</p>
+              </div>
+            </div>
+
+            <div class="districts-grid" id="districtsGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:16px"></div>
+          </div>
+
+          <!-- View 3: Level 3 - Specific District Orders -->
+          <div id="viewDistrictOrders" class="hidden">
+            <div class="breadcrumb-bar" style="display:flex;align-items:center;gap:12px;margin-bottom:16px;background:var(--card-bg);padding:12px 16px;border-radius:8px;border:1px solid var(--border)">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnBackToDistricts">
+                ⬅️ Tumanlar Ro'yxatiga Qaytish
+              </button>
+              <span class="muted">/</span>
+              <span id="drillBreadcrumbRegion" class="muted">Viloyat</span>
+              <span class="muted">/</span>
+              <strong id="drillDistrictTitle" class="gold" style="font-size:1.1rem">Tuman</strong>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 id="districtOrdersTableTitle">Buyurtmalar Ro'yxati</h3>
+                <div id="districtMapLinksRow" style="display:flex;gap:8px"></div>
+              </div>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>№</th>
+                      <th>Sana</th>
+                      <th>Mijoz</th>
+                      <th>Telefon</th>
+                      <th>Tuman / Manzil</th>
+                      <th>Tarkibi</th>
+                      <th>Summa</th>
+                      <th>Xarita</th>
+                      <th>Holat</th>
+                      <th>Amal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="districtOrdersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ORDERS -->
+        <section id="tabOrders" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Buyurtmalar Nazorati (Barcha Hududlar)</h2>
+              <p class="muted">Telegram bot va Mini App orqali mijozlardan kelgan buyurtmalar</p>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <input type="search" id="ordersSearchInput" class="form-control" placeholder="Mijoz ismi, telefon yoki №..." />
+            </div>
+            <div class="filter-group">
+              <select id="ordersRegionFilter" class="form-control">
+                <option value="">Barcha viloyatlar</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <select id="ordersDistrictFilter" class="form-control">
+                <option value="">Barcha tumanlar</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <select id="ordersStatusFilter" class="form-control">
+                <option value="">Barcha statuslar</option>
+                <option value="new">🆕 Yangi</option>
+                <option value="accepted">✅ Qabul qilindi</option>
+                <option value="preparing">👨‍🍳 Tayyorlanmoqda</option>
+                <option value="delivering">🚚 Yetkazilmoqda</option>
+                <option value="done">🎉 Yakunlandi</option>
+                <option value="cancelled">❌ Bekor qilindi</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnFilterOrders">Filtrlash</button>
+          </div>
+
+          <div class="panel">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Sana</th>
+                    <th>Mijoz</th>
+                    <th>Telefon</th>
+                    <th>Viloyat</th>
+                    <th>Tuman</th>
+                    <th>Tarkibi</th>
+                    <th>Summa</th>
+                    <th>Manzil / Xarita</th>
+                    <th>Status</th>
+                    <th>Boshqaruv</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersFullTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: FINANCE -->
+        <section id="tabFinance" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Zavod Moliyasi va Dilerlar Hisob-Kitobi</h2>
+              <p class="muted">To'lovlar qabul qilish, kassa oqimi va qarzdorliklar nazorati</p>
+            </div>
+            <button type="button" class="btn btn-gold" id="btnOpenRecordPayment">
+              💵 To'lov Qabul Qilish (Qarzdorlikni yopish)
+            </button>
+          </div>
+
+          <!-- Finance KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">💰 Jami Tushgan To'lovlar</span>
+                <span class="kpi-icon">📥</span>
+              </div>
+              <div class="kpi-value gold" id="financeTotalPayments">0 so'm</div>
+              <div class="kpi-sub">Kassaga tushgan mablag'</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">⚠️ Dilerlarning Jami Qarzi</span>
+                <span class="kpi-icon">🧾</span>
+              </div>
+              <div class="kpi-value danger" id="financeTotalDebt">0 so'm</div>
+              <div class="kpi-sub">Ulgurji tovarlar bo'yicha</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">🏭 Zavod Tovar Aktivlari</span>
+                <span class="kpi-icon">💎</span>
+              </div>
+              <div class="kpi-value" id="financeWarehouseVal">0 so'm</div>
+              <div class="kpi-sub">Markaziy ombor tannarxi</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">🚚 Dilerlar Tovar Aktivlari</span>
+                <span class="kpi-icon">🏪</span>
+              </div>
+              <div class="kpi-value" id="financeDealerVal">0 so'm</div>
+              <div class="kpi-sub">Chakana savdo qiymati</div>
+            </div>
+          </div>
+
+          <div class="panel mt-4">
+            <div class="panel-head">
+              <h3>To'lovlar va Moliyaviy Operatsiyalar Jurnali</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Diler</th>
+                    <th>Viloyat</th>
+                    <th>Operatsiya</th>
+                    <th>Summa</th>
+                    <th>To'lov turi</th>
+                    <th>Izoh</th>
+                    <th>Sana</th>
+                  </tr>
+                </thead>
+                <tbody id="financeTransactionsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: PRODUCTS -->
+        <section id="tabProducts" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Mahsulotlar va Narx Siyosati (3 Xil Nos Mahsuloti)</h2>
+              <p class="muted">Tannarx, ulgurji diler narxi va chakana narxlarni boshqarish</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnOpenAddProduct">
+              ➕ Yangi Mahsulot Yaratish
+            </button>
+          </div>
+
+          <div class="products-cards-grid" id="productsCardsGrid"></div>
+
+          <div class="panel mt-4">
+            <div class="panel-head">
+              <h3>Barcha Mahsulotlar Jadvali</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Rasm</th>
+                    <th>Mahsulot nomi</th>
+                    <th>Kalit</th>
+                    <th>Tannarx</th>
+                    <th>Ulgurji narx</th>
+                    <th>Chakana narx</th>
+                    <th>Holat</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: USERS -->
+        <section id="tabUsers" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Ro'yxatdan O'tgan Mijozlar Bazasi</h2>
+              <p class="muted">Telegram bot va Mini App foydalanuvchilari</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Telegram ID</th>
+                    <th>Ism</th>
+                    <th>Telefon</th>
+                    <th>Hudud</th>
+                    <th>21+ Tasdiq</th>
+                    <th>Ro'yxatdan o'tgan</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: AUDIT LOG -->
+        <section id="tabAudit" class="tab-pane">
+          <div class="section-actions">
+            <div>
+              <h2>Tizim Auditi va Faoliyat Tarixi</h2>
+              <p class="muted">Barcha o'zgarishlar, to'lovlar va ombor operatsiyalari qaydlari</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Foydalanuvchi</th>
+                    <th>Harakat</th>
+                    <th>Tafsilotlar</th>
+                    <th>Vaqt</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Universal Contact & Support Footer (Barcha sahifalar pastki markazida) -->
+        <footer class="site-contact-footer">
+          <div class="contact-footer-title">
+            <span class="cft-icon">💻</span>
+            <span>Web-sayt / Telegram bot buyurtmalari uchun:</span>
+          </div>
+          <div class="contact-footer-pills">
+            <a href="tel:+998995700913" class="contact-pill phone" title="Telefon orqali bog'lanish">
+              <span class="cp-icon">📞</span>
+              <span>+998 99 570 09 13</span>
+            </a>
+            <a href="https://t.me/kamolbek222" target="_blank" rel="noopener noreferrer" class="contact-pill tg" title="Telegram orqali bog'lanish">
+              <img src="/images/telegram.jpg" alt="Telegram" class="contact-logo-icon tg" />
+              <span>@kamolbek222</span>
+            </a>
+            <a href="https://www.instagram.com/kamol.cyber/" target="_blank" rel="noopener noreferrer" class="contact-pill ig" title="Instagram orqali bog'lanish">
+              <img src="/images/instagram.jpg" alt="Instagram" class="contact-logo-icon ig" />
+              <span>@kamol.cyber</span>
+            </a>
+          </div>
+        </footer>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Add Stock (Omborga Kirim) -->
+  <div id="modalAddStock" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🏭 Zavod Omboriga Kirim Qilish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalAddStock">✕</button>
+      </div>
+      <form id="formAddStock" class="modal-body">
+        <label class="form-group">
+          <span>Mahsulotni tanlang:</span>
+          <select id="addStockProduct" class="form-control" required></select>
+        </label>
+        <label class="form-group">
+          <span>Kirim miqdori (dona):</span>
+          <input type="number" id="addStockQty" class="form-control" min="1" max="1000000" placeholder="Masalan: 500" required />
+        </label>
+        <label class="form-group">
+          <span>Tannarxi (1 dona uchun, so'm):</span>
+          <input type="number" id="addStockUnitCost" class="form-control" min="1000" placeholder="Masalan: 135000" required />
+        </label>
+        <label class="form-group">
+          <span>Izoh / Partiya kodi:</span>
+          <input type="text" id="addStockNote" class="form-control" placeholder="Masalan: 12-ishlab chiqarish smenasi" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalAddStock">Bekor qilish</button>
+          <button type="submit" class="btn btn-gold">Kirimni tasdiqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Create Shipment (Dilerga tovar jo'natish) -->
+  <div id="modalShipment" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🚚 Dilerga Tovar Jo'natish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalShipment">✕</button>
+      </div>
+      <form id="formShipment" class="modal-body">
+        <label class="form-group">
+          <span>Qaysi viloyatga:</span>
+          <select id="shipmentRegionSelect" class="form-control" required></select>
+        </label>
+        <label class="form-group">
+          <span>Mahsulot:</span>
+          <select id="shipmentProductSelect" class="form-control" required></select>
+        </label>
+        <div class="grid-2col-compact">
+          <label class="form-group">
+            <span>Miqdor (dona):</span>
+            <input type="number" id="shipmentQty" class="form-control" min="1" max="50000" placeholder="Masalan: 100" required />
+          </label>
+          <label class="form-group">
+            <span>Ulgurji narx (1 dona):</span>
+            <input type="number" id="shipmentUnitPrice" class="form-control" min="1000" required />
+          </label>
+        </div>
+        <label class="form-group">
+          <span>Hisob modeli:</span>
+          <select id="shipmentModelType" class="form-control">
+            <option value="wholesale">Ulgurji savdo (Diler qarzdor bo'ladi)</option>
+            <option value="consignment">Realizatsiya modeli (Sotilganda to'lanadi)</option>
+          </select>
+        </label>
+        <label class="form-group">
+          <span>Izoh / Haydovchi ma'lumoti:</span>
+          <input type="text" id="shipmentNote" class="form-control" placeholder="Masalan: Isuzu yuk mashinasi, 01 A 777 AA" />
+        </label>
+        <div class="shipment-calc-box" id="shipmentCalcBox">
+          Jami jo'natma qiymati: <strong id="shipmentTotalVal">0 so'm</strong>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalShipment">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Jo'natmani Yuborish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Accept / Update Shipment -->
+  <div id="modalShipmentStatus" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📦 Jo'natmani Qabul Qilish / O'zgartirish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalShipmentStatus">✕</button>
+      </div>
+      <form id="formShipmentStatus" class="modal-body">
+        <input type="hidden" id="statusShipmentId" />
+        <div class="info-callout" id="statusShipmentInfo"></div>
+        <label class="form-group">
+          <span>Yangi holat:</span>
+          <select id="shipmentNewStatusSelect" class="form-control">
+            <option value="accepted">✅ To'liq qabul qilindi</option>
+            <option value="partial">⚠️ Qisman qabul qilindi</option>
+            <option value="cancelled">❌ Bekor qilindi (Omborga qaytadi)</option>
+          </select>
+        </label>
+        <label class="form-group" id="groupAcceptedQty">
+          <span>Haqiqiy qabul qilingan miqdor (dona):</span>
+          <input type="number" id="shipmentAcceptedQtyInput" class="form-control" min="0" />
+        </label>
+        <label class="form-group">
+          <span>Izoh (tafovut yoki qabul sababi):</span>
+          <input type="text" id="shipmentStatusNote" class="form-control" placeholder="Masalan: 5 ta quti nuqsonli bo'lib chiqdi" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalShipmentStatus">Yopish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Edit Dealer -->
+  <div id="modalEditDealer" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🏛 Diler Ma'lumotlarini Tahrirlash</h3>
+        <button type="button" class="modal-close" data-close-modal="modalEditDealer">✕</button>
+      </div>
+      <form id="formEditDealer" class="modal-body">
+        <input type="hidden" id="editDealerId" />
+        <div class="form-group">
+          <span class="muted">Viloyat:</span>
+          <strong id="editDealerRegionName" class="gold"></strong>
+        </div>
+        <label class="form-group">
+          <span>Diler F.I.SH / Tashkilot nomi:</span>
+          <input type="text" id="editDealerName" class="form-control" required />
+        </label>
+        <label class="form-group">
+          <span>Telefon raqami:</span>
+          <input type="tel" id="editDealerPhone" class="form-control" placeholder="+998 90 123 45 67" required />
+        </label>
+        <label class="form-group">
+          <span>Telegram username (@siz):</span>
+          <input type="text" id="editDealerUsername" class="form-control" placeholder="username" />
+        </label>
+        <label class="form-group">
+          <span>Qarzdorlik balansi (so'm):</span>
+          <input type="number" id="editDealerDebt" class="form-control" placeholder="0" />
+        </label>
+        <label class="form-group-checkbox">
+          <input type="checkbox" id="editDealerActive" checked />
+          <span>Faol diler (Buyurtma va tovar qabul qila oladi)</span>
+        </label>
+        <div class="modal-actions" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div>
+            <button type="button" class="btn btn-danger btn-sm" id="btnRemoveDealerModal">
+              🗑 Dilerni chiqarish
+            </button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secondary" data-close-modal="modalEditDealer">Bekor qilish</button>
+            <button type="submit" class="btn btn-primary">Saqlash</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Record Payment -->
+  <div id="modalRecordPayment" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>💵 Dilerni To'lovini Qabul Qilish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalRecordPayment">✕</button>
+      </div>
+      <form id="formRecordPayment" class="modal-body">
+        <label class="form-group">
+          <span>Qaysi diler to'ladi:</span>
+          <select id="paymentDealerSelect" class="form-control" required></select>
+        </label>
+        <div class="info-callout" id="dealerDebtDisplay">
+          Joriy qarzdorlik: <strong>0 so'm</strong>
+        </div>
+        <label class="form-group">
+          <span>To'lov summasi (so'm):</span>
+          <input type="number" id="paymentAmountInput" class="form-control" min="1000" placeholder="Masalan: 10000000" required />
+        </label>
+        <label class="form-group">
+          <span>To'lov usuli:</span>
+          <select id="paymentMethodSelect" class="form-control">
+            <option value="cash">Naqd pul</option>
+            <option value="bank_transfer">Bank o'tkazmasi (Hisob-raqam)</option>
+            <option value="card">Bank kartasi (Korporativ karta)</option>
+          </select>
+        </label>
+        <label class="form-group">
+          <span>Kvitansiya / Izoh:</span>
+          <input type="text" id="paymentNoteInput" class="form-control" placeholder="Masalan: №458-to'lov topshirig'i" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalRecordPayment">Bekor qilish</button>
+          <button type="submit" class="btn btn-gold">To'lovni Tasdiqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Edit Product Price -->
+  <div id="modalEditPricing" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🏷 Mahsulot Narxlarini Belgilash</h3>
+        <button type="button" class="modal-close" data-close-modal="modalEditPricing">✕</button>
+      </div>
+      <form id="formEditPricing" class="modal-body">
+        <input type="hidden" id="pricingProductId" />
+        <div class="form-group">
+          <span class="muted">Mahsulot:</span>
+          <strong id="pricingProductName"></strong>
+        </div>
+        <label class="form-group">
+          <span>Tannarx (so'm):</span>
+          <input type="number" id="pricingCost" class="form-control" min="1000" required />
+        </label>
+        <label class="form-group">
+          <span>Ulgurji narx (Diler uchun, so'm):</span>
+          <input type="number" id="pricingWholesale" class="form-control" min="1000" required />
+        </label>
+        <label class="form-group">
+          <span>Chakana narx (Mijoz uchun, so'm):</span>
+          <input type="number" id="pricingRetail" class="form-control" min="1000" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalEditPricing">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Narxlarni Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 7: Add Product -->
+  <div id="modalAddProduct" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>➕ Yangi Mahsulot Qo'shish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalAddProduct">✕</button>
+      </div>
+      <form id="formAddProduct" class="modal-body">
+        <label class="form-group">
+          <span>Mahsulot kaliti (lotin, kichik harf):</span>
+          <input type="text" id="newProductKey" class="form-control" placeholder="masalan: berry, grape, gold" required />
+        </label>
+        <label class="form-group">
+          <span>To'liq nomi:</span>
+          <input type="text" id="newProductName" class="form-control" placeholder="masalan: ECO Berry" required />
+        </label>
+        <label class="form-group">
+          <span>Ta'rifi:</span>
+          <textarea id="newProductDesc" class="form-control" rows="2" placeholder="Mahsulot haqida qisqacha ma'lumot..."></textarea>
+        </label>
+        <div class="grid-3col">
+          <label class="form-group">
+            <span>Tannarxi:</span>
+            <input type="number" id="newProductCost" class="form-control" placeholder="135000" required />
+          </label>
+          <label class="form-group">
+            <span>Ulgurji narx:</span>
+            <input type="number" id="newProductWholesale" class="form-control" placeholder="180000" required />
+          </label>
+          <label class="form-group">
+            <span>Chakana narx:</span>
+            <input type="number" id="newProductPrice" class="form-control" placeholder="225000" required />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalAddProduct">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Yaratish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 8: Order Map Details -->
+  <div id="modalOrderMap" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="mapModalTitle">📍 Buyurtma Xaritasi</h3>
+        <button type="button" class="modal-close" data-close-modal="modalOrderMap">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="orderMapHost" class="leaflet-popup-host"></div>
+        <div class="map-actions-row">
+          <a id="btnGmapsLink" class="btn btn-secondary" target="_blank" rel="noopener">📍 Google Xaritada ochish</a>
+          <a id="btnYandexLink" class="btn btn-secondary" target="_blank" rel="noopener">🧭 Yandex Xaritada ochish</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 9: Add / Assign New Dealer -->
+  <div id="modalAddDealer" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>➕ Yangi Hududiy Diler Tayinlash / Qo'shish</h3>
+        <button type="button" class="modal-close" data-close-modal="modalAddDealer">✕</button>
+      </div>
+      <form id="formAddDealer" class="modal-body">
+        <label class="form-group">
+          <span>Qaysi Viloyatga Biriktiriladi:</span>
+          <select id="addDealerRegion" class="form-control" required>
+            <option value="">Viloyatni tanlang...</option>
+          </select>
+        </label>
+        <label class="form-group">
+          <span>Diler F.I.SH / Tashkilot:</span>
+          <input type="text" id="addDealerName" class="form-control" placeholder="masalan: Alisher Vohidov" required />
+        </label>
+        <label class="form-group">
+          <span>Telefon raqami:</span>
+          <input type="tel" id="addDealerPhone" class="form-control" placeholder="+998 90 123 45 67" required />
+        </label>
+        <label class="form-group">
+          <span>Telegram username (@siz):</span>
+          <input type="text" id="addDealerUsername" class="form-control" placeholder="username" />
+        </label>
+        <label class="form-group">
+          <span>Boshlang'ich qarz / kredit (so'm):</span>
+          <input type="number" id="addDealerDebt" class="form-control" placeholder="0" />
+        </label>
+        <label class="form-group-checkbox">
+          <input type="checkbox" id="addDealerActive" checked />
+          <span>Faol diler</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalAddDealer">Bekor qilish</button>
+          <button type="submit" class="btn btn-gold">Saqlash va Biriktirish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 10: Edit Order -->
+  <div id="modalEditOrder" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>✏️ Buyurtma Ma'lumotlarini Tahrirlash</h3>
+        <button type="button" class="modal-close" data-close-modal="modalEditOrder">✕</button>
+      </div>
+      <form id="formEditOrder" class="modal-body">
+        <input type="hidden" id="editOrderId" />
+        <div class="form-group">
+          <span class="muted">Buyurtma:</span>
+          <strong id="editOrderTitle" class="gold"></strong>
+        </div>
+        <label class="form-group">
+          <span>Mijoz F.I.SH:</span>
+          <input type="text" id="editOrderUserName" class="form-control" required />
+        </label>
+        <label class="form-group">
+          <span>Telefon raqami:</span>
+          <input type="tel" id="editOrderPhone" class="form-control" required />
+        </label>
+        <div class="grid-2col">
+          <label class="form-group">
+            <span>Viloyat:</span>
+            <select id="editOrderRegion" class="form-control" required></select>
+          </label>
+          <label class="form-group">
+            <span>Tuman / Shahar:</span>
+            <select id="editOrderDistrict" class="form-control" required></select>
+          </label>
+        </div>
+        <label class="form-group">
+          <span>Umumiy Summa (so'm):</span>
+          <input type="number" id="editOrderTotal" class="form-control" min="1000" required />
+        </label>
+        <label class="form-group">
+          <span>Buyurtma Holati:</span>
+          <select id="editOrderStatus" class="form-control" required>
+            <option value="new">🆕 Yangi</option>
+            <option value="accepted">✅ Qabul qilindi</option>
+            <option value="preparing">👨‍🍳 Tayyorlanmoqda</option>
+            <option value="delivering">🚚 Yetkazilmoqda</option>
+            <option value="done">🎉 Yakunlandi</option>
+            <option value="cancelled">❌ Bekor qilindi</option>
+          </select>
+        </label>
+        <div class="modal-actions" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDeleteOrderModal">
+              ❌ Buyurtmani bekor qilish
+            </button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secondary" data-close-modal="modalEditOrder">Bekor qilish</button>
+            <button type="submit" class="btn btn-primary">O'zgarishlarni Saqlash</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="siteToast" class="site-toast hidden"></div>
+
+  <script src="/site/static/app.js?v=29"></script>
+</body>
+</html>

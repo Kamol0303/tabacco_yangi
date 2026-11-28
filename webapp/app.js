@@ -968,6 +968,39 @@
 
   // ---------------- Hodisalar ----------------
   function bindEvents() {
+    // Contact links handler (Phone, Telegram, Instagram)
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+
+      if (href.startsWith("tel:")) {
+        // Direct phone call prompt
+        window.location.href = href;
+        return;
+      }
+
+      if (href.includes("t.me/") || href.startsWith("tg:")) {
+        e.preventDefault();
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+          window.Telegram.WebApp.openTelegramLink(href);
+        } else {
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+        return;
+      }
+
+      if (href.includes("instagram.com/")) {
+        e.preventDefault();
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openLink) {
+          window.Telegram.WebApp.openLink(href);
+        } else {
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+        return;
+      }
+    });
+
     // Bottom nav
     document.getElementById("bottomNav").addEventListener("click", (e) => {
       const btn = e.target.closest(".nav-item");

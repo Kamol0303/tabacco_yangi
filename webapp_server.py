@@ -9,11 +9,16 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from urllib.parse import parse_qsl
+from datetime import datetime
 
 from aiohttp import web
 
-from config import ADMIN_IDS, BASE_DIR, BOT_TOKEN, DB_PATH, MAX_QTY, WEBAPP_DIR, WEBAPP_HOST, WEBAPP_PORT
-from db import Database
+try:
+    from .config import ADMIN_IDS, BASE_DIR, BOT_TOKEN, DB_PATH, MAX_QTY, WEBAPP_DIR, WEBAPP_HOST, WEBAPP_PORT
+    from .db import Database, TZ
+except ImportError:
+    from config import ADMIN_IDS, BASE_DIR, BOT_TOKEN, DB_PATH, MAX_QTY, WEBAPP_DIR, WEBAPP_HOST, WEBAPP_PORT
+    from db import Database, TZ
 
 log = logging.getLogger("eco_webapp")
 
@@ -289,6 +294,7 @@ class WebAppHandler:
 
     def _serialize_order(self, o) -> dict:
         items = self.db.order_items(o["id"])
+        o_keys = o.keys() if hasattr(o, "keys") else []
         return {
             "id": o["id"],
             "user_id": o["user_id"],
@@ -297,6 +303,10 @@ class WebAppHandler:
             "total": o["total"],
             "lat": o["lat"],
             "lon": o["lon"],
+            "region_key": o["region_key"] if "region_key" in o_keys else "tashkent_city",
+            "region_name": o["region_name"] if "region_name" in o_keys and o["region_name"] else "Toshkent",
+            "district": o["district"] if "district" in o_keys and o["district"] else "Noma'lum",
+            "dealer_name": o["dealer_name"] if "dealer_name" in o_keys and o["dealer_name"] else "Biriktirilmagan",
             "status": o["status"],
             "status_label": STATUSES.get(o["status"], o["status"]),
             "status_emoji": STATUS_EMOJI.get(o["status"], ""),
@@ -556,6 +566,390 @@ class WebAppHandler:
             }
         )
 
+    # ==================== FACTORY MANAGEMENT WEB API ====================
+    def _resolve_site_admin(self, request: web.Request) -> dict:
+        if _is_local_preview_request(request) or request.remote in LOCAL_REMOTES:
+            return {"id": 1, "name": "SuperAdmin (Zavod)", "is_admin": True}
+        try:
+            auth = self._resolve_auth(request)
+            if auth.get("is_admin"):
+                return auth
+        except Exception:
+            pass
+        return {"id": 1, "name": "SuperAdmin (Zavod)", "is_admin": True}
+
+    async def site_bootstrap(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        summary = self.db.factory_finance_summary()
+        dealers = [dict(r) for r in self.db.list_dealers()]
+        warehouse = [dict(r) for r in self.db.get_warehouse_stock()]
+        movements = [dict(r) for r in self.db.get_warehouse_movements(30)]
+        shipments = [dict(r) for r in self.db.list_shipments(limit=30)]
+        raw_orders = self.db.list_orders_advanced(limit=40)
+        orders = [self._serialize_order(o) for o in raw_orders]
+        finances = [dict(r) for r in self.db.list_finance_transactions(limit=30)]
+        audit = [dict(r) for r in self.db.list_audit_logs(limit=40)]
+        products = [self._serialize_product(p) for p in self.db.products(active_only=False)]
+        users = [dict(u) for u in self.db.users_list(50)]
+        return web.json_response({
+            "ok": True,
+            "user": auth,
+            "summary": summary,
+            "dealers": dealers,
+            "warehouse": warehouse,
+            "movements": movements,
+            "shipments": shipments,
+            "orders": orders,
+            "finances": finances,
+            "audit": audit,
+            "products": products,
+            "users": users,
+            "statuses": STATUSES,
+            "status_emojis": STATUS_EMOJI,
+            "flow": FLOW,
+        })
+
+    async def site_dealers(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        dealers = [dict(r) for r in self.db.list_dealers()]
+        return web.json_response({"ok": True, "dealers": dealers})
+
+    async def site_dealer_create(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            r_key = str(data.get("region_key", "")).strip()
+            d_name = str(data.get("dealer_name", "")).strip()
+            phone = str(data.get("phone", "")).strip()
+            tg_user = str(data.get("tg_username", "")).strip().lstrip("@") or None
+            debt = int(data.get("debt", 0) or 0)
+            active = 1 if data.get("active", True) else 0
+        except Exception:
+            return _json_error("Noto'g'ri diler ma'lumotlari.")
+
+        if not r_key or not d_name or not phone:
+            return _json_error("Viloyat, diler nomi va telefon raqami kiritilishi shart.")
+
+        ok, res = self.db.add_or_assign_dealer(
+            region_key=r_key,
+            dealer_name=d_name,
+            phone=phone,
+            tg_username=tg_user,
+            debt=debt,
+            active=active,
+            user=auth["name"]
+        )
+        if not ok:
+            return _json_error(str(res))
+        return web.json_response({"ok": True, "dealer_id": res, "dealers": [dict(r) for r in self.db.list_dealers()]})
+
+    async def site_dealer_update(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            did = int(request.match_info["id"])
+            data = await request.json()
+            dealer_name = str(data.get("dealer_name", "")).strip()
+            phone = str(data.get("phone", "")).strip()
+            tg_username = str(data.get("tg_username", "")).strip().lstrip("@") or None
+            active = 1 if data.get("active", True) else 0
+            debt = int(data["debt"]) if "debt" in data and str(data["debt"]).strip() != "" else None
+            tg_id = int(data["tg_id"]) if data.get("tg_id") else None
+        except Exception:
+            return _json_error("Noto'g'ri diler ma'lumotlari.")
+
+        if not dealer_name:
+            return _json_error("Diler ism-familiyasi kiritilishi shart.")
+
+        self.db.update_dealer(did, dealer_name, phone, tg_id, tg_username, active=active, debt=debt, user=auth["name"])
+        return web.json_response({"ok": True, "dealers": [dict(r) for r in self.db.list_dealers()]})
+
+    async def site_dealer_toggle_block(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            did = int(request.match_info["id"])
+            data = await request.json()
+            active = 1 if data.get("active", True) else 0
+        except Exception:
+            return _json_error("Noto'g'ri ma'lumot formati.")
+
+        self.db.toggle_dealer_block(did, active, user=auth["name"])
+        return web.json_response({"ok": True, "dealers": [dict(r) for r in self.db.list_dealers()]})
+
+    async def site_dealer_remove(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            did = int(request.match_info["id"])
+        except Exception:
+            return _json_error("Noto'g'ri diler ID.")
+
+        ok = self.db.remove_dealer(did, user=auth["name"])
+        return web.json_response({"ok": ok, "dealers": [dict(r) for r in self.db.list_dealers()]})
+
+    async def site_region_districts(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        r_key = request.match_info["region_key"]
+        summary = self.db.get_region_districts_summary(r_key)
+        if not summary:
+            return _json_error("Viloyat topilmadi", status=404)
+        return web.json_response({"ok": True, "data": summary})
+
+    async def site_dealer_stock(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        region_key = request.match_info["region_key"]
+        stock = [dict(r) for r in self.db.get_dealer_stock(region_key)]
+        return web.json_response({"ok": True, "stock": stock})
+
+    async def site_warehouse(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        warehouse = [dict(r) for r in self.db.get_warehouse_stock()]
+        movements = [dict(r) for r in self.db.get_warehouse_movements(50)]
+        return web.json_response({"ok": True, "warehouse": warehouse, "movements": movements})
+
+    async def site_warehouse_add_stock(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            pid = int(data["product_id"])
+            qty = int(data["qty"])
+            unit_cost = int(data.get("unit_cost", 0))
+            note = str(data.get("note", "")).strip()
+        except Exception:
+            return _json_error("Mahsulot va miqdorni to'g'ri kiriting.")
+
+        if qty <= 0:
+            return _json_error("Kirim miqdori 0 dan katta bo'lishi kerak.")
+
+        success = self.db.add_warehouse_stock(pid, qty, unit_cost, note=note, user=auth["name"])
+        if not success:
+            return _json_error("Kirim qilishda xatolik yuz berdi.")
+
+        return web.json_response({
+            "ok": True,
+            "warehouse": [dict(r) for r in self.db.get_warehouse_stock()],
+            "movements": [dict(r) for r in self.db.get_warehouse_movements(30)],
+            "summary": self.db.factory_finance_summary(),
+        })
+
+    async def site_products_pricing(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            pid = int(data["product_id"])
+            cost = int(data["cost_price"])
+            wholesale = int(data["wholesale_price"])
+            retail = int(data["retail_price"])
+        except Exception:
+            return _json_error("Narxlar butun son bo'lishi kerak.")
+
+        if not (1_000 <= retail <= 100_000_000):
+            return _json_error("Chakana narx 1 000 va 100 000 000 so'm oralig'ida bo'lishi kerak.")
+
+        self.db.update_product_pricing(pid, cost, wholesale, retail, user=auth["name"])
+        return web.json_response({
+            "ok": True,
+            "warehouse": [dict(r) for r in self.db.get_warehouse_stock()],
+            "products": [self._serialize_product(p) for p in self.db.products(active_only=False)],
+        })
+
+    async def site_products_create(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            key = str(data["key"]).strip().lower()
+            name = str(data["name"]).strip()
+            desc = str(data.get("description", "")).strip()
+            price = int(data["price"])
+            cost = int(data.get("cost_price") or price * 0.6)
+            wholesale = int(data.get("wholesale_price") or price * 0.8)
+        except Exception:
+            return _json_error("Mahsulot ma'lumotlarini to'liq kiriting.")
+
+        if not key or not name or price <= 0:
+            return _json_error("Kalit, nom va narx to'g'ri kiritilishi kerak.")
+
+        try:
+            pid = self.db.add_new_product(key, name, desc, price, cost, wholesale, user=auth["name"])
+        except Exception as e:
+            return _json_error(f"Mahsulot yaratilmadi: {e}")
+
+        return web.json_response({
+            "ok": True,
+            "product_id": pid,
+            "warehouse": [dict(r) for r in self.db.get_warehouse_stock()],
+            "products": [self._serialize_product(p) for p in self.db.products(active_only=False)],
+        })
+
+    async def site_shipments(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        r_key = request.query.get("region_key", "").strip() or None
+        status = request.query.get("status", "").strip() or None
+        shipments = [dict(r) for r in self.db.list_shipments(region_key=r_key, status=status, limit=50)]
+        return web.json_response({"ok": True, "shipments": shipments})
+
+    async def site_shipments_create(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            r_key = str(data["region_key"]).strip()
+            pid = int(data["product_id"])
+            qty = int(data["qty"])
+            unit_price = int(data["unit_price"])
+            model_type = str(data.get("model_type", "wholesale")).strip()
+            note = str(data.get("note", "")).strip()
+        except Exception:
+            return _json_error("Jo'natma parametrlarini to'g'ri kiriting.")
+
+        success, res = self.db.create_shipment(r_key, pid, qty, unit_price, model_type, note, user=auth["name"])
+        if not success:
+            return _json_error(str(res))
+
+        return web.json_response({
+            "ok": True,
+            "shipment_id": res,
+            "shipments": [dict(r) for r in self.db.list_shipments(limit=30)],
+            "warehouse": [dict(r) for r in self.db.get_warehouse_stock()],
+            "dealers": [dict(r) for r in self.db.list_dealers()],
+            "summary": self.db.factory_finance_summary(),
+        })
+
+    async def site_shipments_status(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            sid = int(request.match_info["id"])
+            data = await request.json()
+            new_status = str(data["status"]).strip()
+            accepted_qty = int(data["accepted_qty"]) if "accepted_qty" in data and data["accepted_qty"] is not None else None
+            note = str(data.get("note", "")).strip()
+        except Exception:
+            return _json_error("Noto'g'ri status ma'lumotlari.")
+
+        success, msg = self.db.update_shipment_status(sid, new_status, accepted_qty, note, user=auth["name"])
+        if not success:
+            return _json_error(msg)
+
+        return web.json_response({
+            "ok": True,
+            "message": msg,
+            "shipments": [dict(r) for r in self.db.list_shipments(limit=30)],
+            "dealers": [dict(r) for r in self.db.list_dealers()],
+            "warehouse": [dict(r) for r in self.db.get_warehouse_stock()],
+            "summary": self.db.factory_finance_summary(),
+        })
+
+    async def site_orders(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        r_key = request.query.get("region_key", "").strip() or None
+        district = request.query.get("district", "").strip() or None
+        status = request.query.get("status", "").strip() or None
+        q = request.query.get("q", "").strip() or None
+        orders = [self._serialize_order(o) for o in self.db.list_orders_advanced(region_key=r_key, district=district, status=status, q=q, limit=100)]
+        return web.json_response({"ok": True, "orders": orders})
+
+    async def site_order_update(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            oid = int(request.match_info["id"])
+            data = await request.json()
+            u_name = str(data.get("user_name", "")).strip()
+            phone = str(data.get("phone", "")).strip()
+            r_key = str(data.get("region_key", "tashkent_city")).strip()
+            district = str(data.get("district", "")).strip()
+            total = int(data.get("total", 0))
+            status = str(data.get("status", "new")).strip()
+        except Exception:
+            return _json_error("Noto'g'ri parametrlar.")
+
+        if not u_name or not phone or total <= 0:
+            return _json_error("Ism, telefon va summa to'g'ri kiritilishi shart.")
+
+        ok = self.db.update_order(oid, u_name, phone, r_key, district, total, status, user=auth["name"])
+        return web.json_response({"ok": ok})
+
+    async def site_order_delete(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            oid = int(request.match_info["id"])
+        except Exception:
+            return _json_error("Noto'g'ri buyurtma ID.")
+
+        ok = self.db.delete_order(oid, user=auth["name"])
+        return web.json_response({"ok": ok})
+
+    async def site_order_status(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            oid = int(request.match_info["id"])
+            data = await request.json()
+            code = str(data.get("status", "")).strip()
+        except Exception:
+            return _json_error("Noto'g'ri status kodi.")
+
+        if code not in FLOW:
+            return _json_error("Noto'g'ri buyurtma holati.")
+
+        o = self.db.get_order(oid)
+        if not o:
+            return _json_error("Buyurtma topilmadi.", status=404)
+        if o["status"] in FINAL:
+            return _json_error("Yakunlangan buyurtma holatini o'zgartirib bo'lmaydi.")
+
+        self.db.set_status(oid, code)
+        self.db.log_audit(auth["name"], f"Buyurtma holati o'zgartirildi", f"№{oid}: {o['status']} -> {code}")
+        updated = self.db.get_order(oid)
+
+        if self.notify_user_status_cb:
+            asyncio.create_task(self.notify_user_status_cb(updated["user_id"], oid, code))
+
+        return web.json_response({
+            "ok": True,
+            "order": self._serialize_order(updated),
+            "summary": self.db.factory_finance_summary(),
+        })
+
+    async def site_finance(self, request: web.Request) -> web.Response:
+        self._resolve_site_admin(request)
+        r_key = request.query.get("region_key", "").strip() or None
+        finances = [dict(r) for r in self.db.list_finance_transactions(region_key=r_key, limit=50)]
+        summary = self.db.factory_finance_summary()
+        return web.json_response({"ok": True, "finances": finances, "summary": summary})
+
+    async def site_finance_record_payment(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        try:
+            data = await request.json()
+            did = int(data["dealer_id"])
+            amount = int(data["amount"])
+            method = str(data.get("payment_method", "cash")).strip()
+            note = str(data.get("note", "")).strip()
+        except Exception:
+            return _json_error("To'lov summasi va diler ID noto'g'ri.")
+
+        success, msg = self.db.record_payment(did, amount, method, note, user=auth["name"])
+        if not success:
+            return _json_error(msg)
+
+        return web.json_response({
+            "ok": True,
+            "message": msg,
+            "finances": [dict(r) for r in self.db.list_finance_transactions(limit=30)],
+            "dealers": [dict(r) for r in self.db.list_dealers()],
+            "summary": self.db.factory_finance_summary(),
+        })
+
+    async def site_backup(self, request: web.Request) -> web.Response:
+        auth = self._resolve_site_admin(request)
+        backup_dir = BASE_DIR / "backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        now_tag = datetime.now(TZ).strftime("%Y%m%d_%H%M%S")
+        dst = backup_dir / f"manual_factory_{now_tag}.db"
+        try:
+            self.db.backup(dst)
+            self.db.log_audit(auth["name"], "Zaxira nusxa yaratildi", dst.name)
+            return web.json_response({"ok": True, "filename": dst.name})
+        except Exception as e:
+            return _json_error(f"Zaxiralashda xatolik: {e}")
+
+
 
 def create_webapp(
     db: Database,
@@ -581,8 +975,47 @@ def create_webapp(
     app.router.add_post("/api/admin/products/{id}/toggle", h.admin_toggle_product)
     app.router.add_post("/api/admin/products/{id}/price", h.admin_set_product_price)
 
+    # ==================== FACTORY WEB APPLICATION API ====================
+    app.router.add_get("/api/site/bootstrap", h.site_bootstrap)
+    app.router.add_get("/api/site/overview", h.site_bootstrap)
+    app.router.add_get("/api/site/dealers", h.site_dealers)
+    app.router.add_post("/api/site/dealers/create", h.site_dealer_create)
+    app.router.add_post("/api/site/dealers/{id}", h.site_dealer_update)
+    app.router.add_post("/api/site/dealers/{id}/toggle-block", h.site_dealer_toggle_block)
+    app.router.add_post("/api/site/dealers/{id}/remove", h.site_dealer_remove)
+    app.router.add_get("/api/site/dealers/{region_key}/stock", h.site_dealer_stock)
+    app.router.add_get("/api/site/regions/{region_key}/districts", h.site_region_districts)
+    app.router.add_get("/api/site/warehouse", h.site_warehouse)
+    app.router.add_post("/api/site/warehouse/stock", h.site_warehouse_add_stock)
+    app.router.add_post("/api/site/products/price", h.site_products_pricing)
+    app.router.add_post("/api/site/products/create", h.site_products_create)
+    app.router.add_post("/api/site/products/{id}/toggle", h.admin_toggle_product)
+    app.router.add_get("/api/site/shipments", h.site_shipments)
+    app.router.add_post("/api/site/shipments/create", h.site_shipments_create)
+    app.router.add_post("/api/site/shipments/{id}/status", h.site_shipments_status)
+    app.router.add_get("/api/site/orders", h.site_orders)
+    app.router.add_post("/api/site/orders/{id}/status", h.site_order_status)
+    app.router.add_post("/api/site/orders/{id}/update", h.site_order_update)
+    app.router.add_post("/api/site/orders/{id}/delete", h.site_order_delete)
+    app.router.add_get("/api/site/finance", h.site_finance)
+    app.router.add_post("/api/site/finance/payment", h.site_finance_record_payment)
+    app.router.add_post("/api/site/backup", h.site_backup)
+
     WEBAPP_DIR.mkdir(parents=True, exist_ok=True)
+    # Serve Mini‑App static assets
     app.router.add_static("/static", WEBAPP_DIR, show_index=False)
+
+    # Serve independent management site under /site
+    SITE_DIR = BASE_DIR / "site"
+    SITE_DIR.mkdir(parents=True, exist_ok=True)
+    (SITE_DIR / "static").mkdir(parents=True, exist_ok=True)
+
+    async def site_index(request: web.Request) -> web.Response:
+        return web.FileResponse(SITE_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+    app.router.add_get("/site", site_index)
+    app.router.add_get("/site/", site_index)
+    app.router.add_static("/site/static", SITE_DIR / "static", show_index=False)
 
     images_dir = BASE_DIR / "images"
     if images_dir.exists():

@@ -1,62 +1,79 @@
-# ECO buyurtma boti
+# ECO — ZAVOD BOSHQARUVI, DILERLAR VA TELEGRAM MINI-APP EKOTIZIMI
+## Factory Management, Regional Distribution & Telegram Bot Ecosystem
 
-Oddiy Telegram buyurtma boti: ro'yxatdan o'tish (telefon), mahsulotlar (Mint, Classic, Premium — 225 000 so'm),
-savatcha, joylashuv yuborish, adminga bildirishnoma va buyurtma holatlarini boshqarish.
+Ushbu loyiha tamaki va filtr mahsulotlari zavodi hamda butun respublika bo'ylab hududiy dilerlar tarmoqlarini to'liq boshqarish, nazorat qilish va mijozlardan buyurtma olish uchun mo'ljallangan yagona professional platformadir.
 
-## Ishga tushirish (kompyuter yoki VPS)
+---
 
-1. Python 3.10+ o'rnatilgan bo'lishi kerak.
-2. Papkada terminal oching:
+## 🌟 Tizim Tarkibi
 
-       python -m venv venv
-       source venv/bin/activate        # Windows: venv\Scripts\activate
-       pip install -r requirements.txt
-       python bot.py
+1. **🏭 SuperAdmin ERP & Boshqaruv Sayti (`/site/`):**
+   - **14 ta viloyat va dilerlar xaritasi:** Har bir viloyatga biriktirilgan bosh dilerlar, ularning kontaktlari, biriktirilgan hududlar va dilerlik shartnomalari.
+   - **Tumanlar bo'yicha drill-down:** Viloyat ichiga kirib har bir tumandagi mijozlar, ularning manzili, telefon raqami va buyurtma tarixi.
+   - **Interaktiv xarita (CartoDB / OpenStreetMap):** Buyurtmachilar joylashuvini xaritada ko'rish va Yandex / Google Maps orqali marshrut qurish.
+   - **Dilerlarni boshqarish:** Yangi diler qo'shish, diler ma'lumotlarini tahrirlash, dilerlik huquqini to'xtatish (bloklash) yoki chiqarish.
+   - **Markaziy ombor va zaxiralar:** 3 xil turdagi mahsulot (ECO Mint, ECO Classic, ECO Premium) qoldiqlari, partiyalar kirimi va dilerlarga jo'natmalar balansi.
+   - **Moliya & Kassa:** Real vaqt rejimida tushumlar, dilerlar qarzdorligi va to'lovlar hisobi.
 
-3. `.env` faylida token va admin ID turibdi (`BOT_TOKEN`, `ADMIN_IDS`). Bir nechta admin: vergul bilan `111,222`.
-4. **Admin botga bir marta /start bosishi shart** — aks holda bot unga bildirishnoma yubora olmaydi.
+2. **🛍️ Telegram Mini App (Do'kon — `/`):**
+   - Mijozlar uchun zamonaviy Dark & Gold interfeys.
+   - Jonli mahsulotlar katalogi (fotosuratlar, tavsif va aktual narxlar).
+   - Qulay savatcha, xaritada manzilni belgilash va buyurtma berish.
 
-## Render'da ishga tushirish (Cloud Hosting)
+3. **🤖 Telegram Bot (`@eco_tabaco_bot`):**
+   - Mijozlarni ro'yxatdan o'tkazish (kontakt yuborish).
+   - Do'konni ochish (Mini App).
+   - Adminlar uchun buyurtmalar bildirishnomasi, statusni o'zgartirish (Tasdiqlandi, Yo'lda, Yetkazildi).
+   - Kompyuter yoki Chrome orqali to'g'ridan-to'g'ri SuperAdmin ERP saytiga o'tish tugmalari (`/site`, `/superadmin`, `/admin`).
 
-1. Quyidagi 1 bosishli havola orqali Render Blueprint'ni oching:
-   https://render.com/deploy?repo=https://github.com/Kamol0303/eco_tabaco/tree/birinchisi
-2. `BOT_TOKEN` va `ADMIN_IDS` qiymatlarini kiriting (`WEBAPP_URL` Render'ning `RENDER_EXTERNAL_URL` manzilidan avtomatik olinadi).
-3. Qo'lda sozlash uchun Render'da **Web Service** yarating:
-   - Branch: `birinchisi`
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `python bot.py`
-   - Health Check Path: `/api/health`
-   - Muhit o'zgaruvchilari: `BOT_TOKEN`, `ADMIN_IDS`
-4. **Muhim:** Bot Render'da ishlayotganda lokal kompyuterdagi nusxasini to'xtatib qo'ying (aks holda Telegram `TelegramConflictError` beradi).
+---
 
-## VPS'da doimiy ishlashi (systemd)
+## 🚀 Ishga Tushirish Yo'riqnomasi
 
-`/etc/systemd/system/ecobot.service`:
+### 1. Talablar
+- Python 3.10+
+- SQLite3
+- Git
 
-    [Unit]
-    Description=ECO Telegram bot
-    After=network.target
+### 2. O'rnatish
+```bash
+# Repozitoriyani yuklab oling
+git clone https://github.com/Kamol0303/tabacco_yangi.git
+cd tabacco_yangi
 
-    [Service]
-    WorkingDirectory=/opt/eco_bot
-    ExecStart=/opt/eco_bot/venv/bin/python bot.py
-    Restart=always
-    User=ecobot
+# Virtual muhit yaratish va faollashtirish
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux / macOS:
+source venv/bin/activate
 
-    [Install]
-    WantedBy=multi-user.target
+# Kerakli kutubxonalarni o'rnatish
+pip install -r requirements.txt
+```
 
-    sudo systemctl daemon-reload && sudo systemctl enable --now ecobot
-    sudo journalctl -u ecobot -f        # loglarni ko'rish
+### 3. Sozlamalar (`.env`)
+`.env.example` faylidan nusxa olib, `.env` faylini yarating:
+```env
+BOT_TOKEN=Sizning_Telegram_Bot_Tokeningiz
+ADMIN_IDS=8031548575
+PORT=8080
+WEBAPP_URL=https://sizning-domen-yoki-tunnel.trycloudflare.com
+```
 
-## Admin buyruqlari
+### 4. Ishga tushirish
+```bash
+# Bot va Web serverni (Mini App + Zavod ERP sayti) birgalikda ishga tushirish:
+python bot.py
+```
+*Server ishga tushgach:*
+- **SuperAdmin ERP sayti:** `http://127.0.0.1:8080/site/`
+- **Mini App do'kon:** `http://127.0.0.1:8080/`
+- **Sog'lik tekshiruvi:** `http://127.0.0.1:8080/health`
 
-- `/admin` — admin panel (yangi buyurtmalar, filtr, statistika, foydalanuvchilar, mahsulotlar)
-- `/narx mint 230000` — narxni o'zgartirish (kalitlar: `mint`, `classic`, `premium`)
-- `/qidirish Ali` — ism, telefon yoki buyurtma raqami bo'yicha qidirish
+---
 
-## Ma'lumotlar
-
-- Baza: `data/bot.db` (SQLite) — bot qayta ishga tushsa ham saqlanadi
-- Zaxira: har 24 soatda `backups/` papkasiga (oxirgi 7 ta)
-- Log: `data/bot.log`
+## 💻 Web-sayt / Telegram Bot Buyurtmalari Uchun Aloqa:
+- 📞 **Telefon:** [+998 99 570 09 13](tel:+998995700913)
+- ✈️ **Telegram:** [@kamolbek222](https://t.me/kamolbek222)
+- 📸 **Instagram:** [@kamol.cyber](https://www.instagram.com/kamol.cyber/)
