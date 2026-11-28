@@ -1148,9 +1148,18 @@ async def _drain_stream(stream: asyncio.StreamReader | None) -> None:
 
 async def start_tunnel_if_needed() -> tuple[asyncio.subprocess.Process | None, asyncio.Task | None, str]:
     global WEBAPP_URL
-    if WEBAPP_URL and WEBAPP_URL.startswith("https://"):
-        log.info("Sozlangan WEBAPP_URL ishlatilmoqda: %s", WEBAPP_URL)
+    if WEBAPP_URL and WEBAPP_URL.startswith("https://") and "trycloudflare.com" not in WEBAPP_URL:
+        log.info("Doimiy domen ishlatilmoqda: %s", WEBAPP_URL)
         return None, None, WEBAPP_URL
+
+    if WEBAPP_URL and "trycloudflare.com" in WEBAPP_URL:
+        try:
+            domain = WEBAPP_URL.replace("https://", "").replace("http://", "").split("/")[0]
+            socket.gethostbyname(domain)
+            log.info("Mavjud trycloudflare tunneli faol: %s", WEBAPP_URL)
+            return None, None, WEBAPP_URL
+        except Exception:
+            log.warning("Mavjud trycloudflare tunneli (%s) eskirgan/o'chgan, yangisi yaratilmoqda...", WEBAPP_URL)
 
     cf_bin = BASE_DIR / "cloudflared.exe"
     if sys.platform != "win32" or not cf_bin.exists():
